@@ -1,0 +1,137 @@
+openapi: 3.2.0
+info:
+  title: Solution-Health Mobile API
+  version: 1.0.0
+  description: "API мобильного приложения «Здоровье+». Фрагмент: список записей пациента; по умолчанию — предстоящие."
+servers:
+  - url: https://api.zdorovie.plus
+    description: Production
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/appointments:
+    get:
+      summary: Список записей пациента
+      description: Возвращает записи текущего пациента; по умолчанию — предстоящие.
+      operationId: getAppointments
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Фильтр по статусу записи.
+          schema:
+            type: string
+            enum: [upcoming, completed, cancelled]
+            default: upcoming
+        - name: limit
+          in: query
+          required: false
+          description: Количество записей на страницу.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          required: false
+          description: Смещение от начала списка.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Список записей
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, pagination]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Appointment'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+              example:
+                items:
+                  - id: "b1e2c3d4-0001-4a2b-9c3d-1234567890ab"
+                    doctorName: "Иванова Анна Сергеевна"
+                    specialty: "Кардиолог"
+                    clinic: "Москва, ул. Тверская, 10"
+                    startAt: "2027-05-12T10:30:00+03:00"
+                    status: "upcoming"
+                  - id: "b1e2c3d4-0002-4a2b-9c3d-1234567890ab"
+                    doctorName: "Петров Олег Игоревич"
+                    specialty: "Терапевт"
+                    clinic: "Москва, ул. Арбат, 5"
+                    startAt: "2027-05-15T09:00:00+03:00"
+                    status: "upcoming"
+                pagination:
+                  limit: 20
+                  offset: 0
+                  total: 2
+        '401':
+          description: Не передан или недействителен токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: "UNAUTHORIZED"
+                message: "Требуется аутентификация"
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: "INTERNAL_ERROR"
+                message: "Не удалось получить список записей"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Appointment:
+      type: object
+      required: [id, doctorName, specialty, clinic, startAt, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        doctorName:
+          type: string
+        specialty:
+          type: string
+        clinic:
+          type: string
+        startAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [upcoming, completed, cancelled]
+    Pagination:
+      type: object
+      required: [limit, offset, total]
+      properties:
+        limit:
+          type: integer
+        offset:
+          type: integer
+        total:
+          type: integer
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
